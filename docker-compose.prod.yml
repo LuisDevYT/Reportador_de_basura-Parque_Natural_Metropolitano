@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: pnm_residuos_db
+    environment:
+      POSTGRES_DB: pnm_residuos
+      POSTGRES_USER: pnm_user
+      POSTGRES_PASSWORD: pnm_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pnm_user -d pnm_residuos"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    image: reportador-app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    container_name: pnm_residuos_api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://pnm_user:pnm_password@db:5432/pnm_residuos
+      PUBLIC_BASE_URL: https://reportador.duckdns.org
+      UPLOAD_DIR: uploads
+    volumes:
+      - ./uploads:/app/uploads
+
+  dashboard:
+    image: reportador-app:latest
+    container_name: pnm_residuos_dashboard
+    depends_on:
+      - api
+    environment:
+      API_URL: http://api:8000
+    command:
+      - sh
+      - -c
+      - streamlit run app/dashboard.py --server.address 0.0.0.0 --server.port 8501 --server.baseUrlPath dashboard
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: pnm_residuos_caddy
+    depends_on:
+      - api
+      - dashboard
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

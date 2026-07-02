@@ -1,0 +1,13 @@
+reportador.duckdns.org {
+    encode gzip
+
+    redir /dashboard /dashboard/
+
+    handle /dashboard* {
+        reverse_proxy dashboard:8501
+    }
+
+    handle {
+        reverse_proxy api:8000
+    }
+}

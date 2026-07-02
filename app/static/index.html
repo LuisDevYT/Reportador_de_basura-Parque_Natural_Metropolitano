@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reportador de basura</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIINfQNeJbK+Y0W2xw4pG8A0u6p0sV64e2A="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="app-header">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="/static/logo-pnm.png" alt="" />
+        </div>
+        <div class="brand-copy">
+          <p>Parque Natural Metropolitano</p>
+          <h1>Reportador de basura</h1>
+        </div>
+      </header>
+
+      <form id="reportForm" class="report-flow">
+        <input
+          id="photo"
+          name="photo"
+          class="visually-hidden"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          required
+        />
+
+        <section class="camera-stage" aria-labelledby="cameraTitle">
+          <div class="camera-copy">
+            <p id="cameraTitle">Nuevo reporte</p>
+            <h2>Fotografía el residuo</h2>
+          </div>
+
+          <label class="viewfinder" for="photo">
+            <img id="photoPreview" alt="Vista previa del residuo reportado" hidden />
+            <span id="photoEmpty" class="photo-empty">
+              <span class="camera-icon camera-icon-large" aria-hidden="true"></span>
+              <span>Tomar foto</span>
+            </span>
+          </label>
+
+          <div class="camera-actions">
+            <label class="primary-action" for="photo">
+              <span class="camera-icon camera-icon-button" aria-hidden="true"></span>
+              <span id="photoButtonText">Abrir cámara</span>
+            </label>
+            <button id="retakeButton" class="ghost-action" type="button" hidden>
+              Repetir
+            </button>
+          </div>
+        </section>
+
+        <section class="gps-strip">
+          <div>
+            <span class="mini-label">Ubicación GPS</span>
+            <strong id="locationText">Pendiente</strong>
+          </div>
+          <button
+            id="locationButton"
+            class="icon-button locate-button"
+            type="button"
+            aria-label="Localizar ubicación actual"
+          >
+            <span class="locate-icon" aria-hidden="true"></span>
+            <span>Localizar</span>
+          </button>
+        </section>
+
+        <section class="map-card" aria-label="Mapa de ubicación detectada">
+          <div id="locationMap" class="location-map"></div>
+        </section>
+
+        <input id="latitude" name="latitude" type="hidden" required />
+        <input id="longitude" name="longitude" type="hidden" required />
+
+        <section class="report-sheet">
+          <div class="sheet-handle" aria-hidden="true"></div>
+
+          <fieldset class="field-group">
+            <legend>Tipo de residuo</legend>
+            <div class="waste-grid">
+              <label class="waste-chip plastic">
+                <input type="radio" name="waste_type" value="Plástico" required />
+                <span>Plástico</span>
+              </label>
+              <label class="waste-chip glass">
+                <input type="radio" name="waste_type" value="Vidrio" />
+                <span>Vidrio</span>
+              </label>
+              <label class="waste-chip metal">
+                <input type="radio" name="waste_type" value="Metal" />
+                <span>Metal</span>
+              </label>
+              <label class="waste-chip paper">
+                <input type="radio" name="waste_type" value="Papel" />
+                <span>Papel</span>
+              </label>
+              <label class="waste-chip organic">
+                <input type="radio" name="waste_type" value="Orgánico" />
+                <span>Orgánico</span>
+              </label>
+              <label class="waste-chip other">
+                <input type="radio" name="waste_type" value="Otro" />
+                <span>Otro</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="field-group">
+            <legend>Cantidad</legend>
+            <div class="quantity-tabs">
+              <label>
+                <input type="radio" name="quantity" value="Poco" required />
+                <span>Poco</span>
+              </label>
+              <label>
+                <input type="radio" name="quantity" value="Medio" />
+                <span>Medio</span>
+              </label>
+              <label>
+                <input type="radio" name="quantity" value="Mucho" />
+                <span>Mucho</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <label class="comment-field" for="comment">
+            <span>Comentario</span>
+            <textarea
+              id="comment"
+              name="comment"
+              rows="3"
+              placeholder="Ejemplo: junto al sendero Los Caobos."
+            ></textarea>
+          </label>
+
+          <details class="location-details">
+            <summary>Ajustar coordenadas</summary>
+            <div class="coordinate-grid">
+              <label>
+                Latitud
+                <input id="latitudeManual" type="number" step="any" inputmode="decimal" />
+              </label>
+              <label>
+                Longitud
+                <input id="longitudeManual" type="number" step="any" inputmode="decimal" />
+              </label>
+            </div>
+          </details>
+        </section>
+
+        <div class="submit-dock">
+          <p id="message" class="message" role="status"></p>
+          <button id="submitButton" class="submit-button" type="submit">
+            Enviar reporte
+          </button>
+        </div>
+      </form>
+    </main>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="/static/mobile.js"></script>
+  </body>
+</html>

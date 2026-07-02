@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard | Reportador de basura</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/dashboard.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p>Parque Natural Metropolitano</p>
+          <h1>Reportador de basura</h1>
+        </div>
+        <img src="/static/logo-pnm.png" alt="Logo del Parque Natural Metropolitano" />
+      </header>
+      <section class="filters">
+        <label>Tipo<select id="typeFilter"><option value="">Todos</option><option>Plástico</option><option>Vidrio</option><option>Metal</option><option>Papel</option><option>Orgánico</option></select></label>
+        <label>Cantidad<select id="quantityFilter"><option value="">Todas</option><option>Poco</option><option>Medio</option><option>Mucho</option></select></label>
+        <label>Ubicación<select id="parkFilter"><option value="">Todas</option><option value="true">Dentro del parque</option><option value="false">Fuera del parque</option></select></label>
+      </section>
+      <section class="metrics">
+        <article><span>Total</span><strong id="totalMetric">0</strong></article>
+        <article><span>Hoy</span><strong id="todayMetric">0</strong></article>
+        <article><span>Dentro del parque</span><strong id="parkMetric">0</strong></article>
+        <article><span>Más frecuente</span><strong id="topMetric">Sin datos</strong></article>
+      </section>
+      <section class="grid">
+        <article class="panel map-panel"><h2>Mapa de reportes</h2><div id="map"></div></article>
+        <article class="panel"><h2>Tipos de residuos</h2><canvas id="typeChart"></canvas></article>
+        <article class="panel"><h2>Cantidad reportada</h2><canvas id="quantityChart"></canvas></article>
+      </section>
+      <section class="panel table-panel">
+        <h2>Reportes recientes</h2>
+        <div class="table-wrap"><table><thead><tr><th>ID</th><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>Comentario</th></tr></thead><tbody id="reportsTable"></tbody></table></div>
+      </section>
+    </main>
+    <div id="reportModal" class="modal" aria-hidden="true"><article class="modal-card"><header><h2 id="modalTitle">Detalle del reporte</h2><button id="modalClose" type="button" aria-label="Cerrar">×</button></header><div id="modalBody"></div></article></div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <script src="/static/dashboard.js"></script>
+  </body>
+</html>
