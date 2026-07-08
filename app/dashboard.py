@@ -108,6 +108,86 @@ def hex_to_rgba(hex_color: str, alpha: int = 200) -> list[int]:
     ]
 
 
+def format_percent(value: int | float, total: int | float) -> str:
+    if not total:
+        return "0%"
+    return f"{(value / total) * 100:.0f}%"
+
+
+def top_value(series: pd.Series) -> tuple[str, int]:
+    if series.empty:
+        return "Sin datos", 0
+    counts = series.value_counts()
+    return str(counts.index[0]), int(counts.iloc[0])
+
+
+def map_analysis(df: pd.DataFrame) -> str:
+    if df.empty:
+        return "No hay reportes con los filtros seleccionados."
+    total = len(df)
+    inside = int(df["in_park"].sum())
+    outside = total - inside
+    message = f"{inside} de {total} reportes ({format_percent(inside, total)}) están dentro del parque."
+    if outside:
+        message += f" Hay {outside} reporte{'s' if outside != 1 else ''} fuera del límite; conviene revisar bordes, accesos o precisión GPS."
+    else:
+        message += " La concentración filtrada se mantiene dentro del área del PNM."
+    return message + " El heatmap pondera los reportes 'Mucho' con mayor intensidad."
+
+
+def type_analysis(df: pd.DataFrame) -> str:
+    if df.empty:
+        return "No hay datos suficientes para comparar tipos de residuos."
+    total = len(df)
+    main_type, count = top_value(df["waste_type"])
+    message = f"{main_type} es el residuo más frecuente con {count} reporte{'s' if count != 1 else ''} ({format_percent(count, total)})."
+    if main_type == "Plástico":
+        message += " Esto apunta a reforzar acciones sobre botellas, envoltorios y empaques de un solo uso."
+    elif main_type == "Orgánico":
+        message += " Conviene separar restos naturales de residuos de comida dejados por visitantes."
+    else:
+        message += " La intervención puede enfocarse en recipientes, señalización o jornadas para este material."
+    return message
+
+
+def quantity_analysis(df: pd.DataFrame) -> str:
+    if df.empty:
+        return "No hay datos suficientes para estimar acumulación."
+    total = len(df)
+    main_quantity, count = top_value(df["quantity"])
+    many = int((df["quantity"] == "Mucho").sum())
+    medium = int((df["quantity"] == "Medio").sum())
+    weighted_load = int(df["quantity_weight"].sum())
+    average_load = float(df["quantity_weight"].mean())
+    message = f"La categoría dominante es {main_quantity}, con {count} reporte{'s' if count != 1 else ''} ({format_percent(count, total)})."
+    if many:
+        message += f" Hay {many} punto{'s' if many != 1 else ''} marcado{'s' if many != 1 else ''} como 'Mucho', prioridad para limpieza."
+    elif medium:
+        message += " Predominan acumulaciones moderadas; es buen momento para intervenir antes de que aumenten."
+    else:
+        message += " La mayoría son acumulaciones pequeñas, útiles para mantenimiento preventivo."
+    return f"{message} Carga ponderada: {weighted_load}; promedio: {average_load:.1f} de 3."
+
+
+def daily_analysis(df: pd.DataFrame) -> str:
+    if df.empty:
+        return "No hay reportes en el periodo seleccionado."
+    by_day = df.groupby("fecha").size()
+    peak_date = by_day.idxmax()
+    peak_count = int(by_day.max())
+    first = int(by_day.iloc[0])
+    last = int(by_day.iloc[-1])
+    message = f"El día con más actividad fue {peak_date}, con {peak_count} reporte{'s' if peak_count != 1 else ''}."
+    if len(by_day) > 1:
+        if last > first:
+            message += " La tendencia reciente sube frente al inicio del periodo."
+        elif last < first:
+            message += " La tendencia reciente baja frente al inicio del periodo."
+        else:
+            message += " La tendencia se mantiene estable entre el inicio y el cierre del periodo."
+    return message
+
+
 def load_park_boundary_geojson() -> dict[str, Any] | None:
     if not PARK_BOUNDARY_PATH.exists():
         return None
@@ -546,6 +626,7 @@ with map_col:
         st.info("No hay reportes con los filtros seleccionados.")
     else:
         components.html(build_leaflet_map_html(df), height=560)
+    st.info(map_analysis(df))
 
 with chart_col:
     st.subheader("Reportes por tipo")
@@ -563,6 +644,29 @@ with chart_col:
         )
         fig_type.update_layout(showlegend=False, margin=dict(l=10, r=10, t=10, b=10))
         st.plotly_chart(fig_type, use_container_width=True)
+    st.info(type_analysis(df))
+
+    st.subheader("Cantidad reportada")
+    if df.empty:
+        st.info("Sin datos para graficar.")
+    else:
+        by_quantity = (
+            df.groupby("quantity")
+            .size()
+            .reindex(QUANTITIES, fill_value=0)
+            .reset_index(name="reportes")
+        )
+        fig_quantity = px.bar(
+            by_quantity,
+            x="quantity",
+            y="reportes",
+            color="quantity",
+            color_discrete_map={"Poco": "#6ee7b7", "Medio": "#38bdf8", "Mucho": "#f97316"},
+            labels={"quantity": "Cantidad", "reportes": "Reportes"},
+        )
+        fig_quantity.update_layout(showlegend=False, margin=dict(l=10, r=10, t=10, b=10))
+        st.plotly_chart(fig_quantity, use_container_width=True)
+    st.info(quantity_analysis(df))
 
 st.subheader("Tendencia diaria")
 if df.empty:
@@ -579,6 +683,7 @@ else:
     fig_day.update_traces(line_color="#0f766e")
     fig_day.update_layout(margin=dict(l=10, r=10, t=10, b=10))
     st.plotly_chart(fig_day, use_container_width=True)
+st.info(daily_analysis(df))
 
 st.subheader("Registros")
 if df.empty:

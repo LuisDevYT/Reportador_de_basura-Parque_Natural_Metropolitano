@@ -20,6 +20,10 @@ select { height:40px; border:1px solid var(--line); border-radius:8px; padding:0
 .map-panel { grid-row:span 2; }
 #map { height:560px; border-radius:8px; border:1px solid var(--line); overflow:hidden; }
 canvas { width:100%; max-height:250px; }
+.analysis { margin-top:12px; padding:12px; border:1px solid #dbe7df; border-radius:8px; background:#f7fbf8; color:#33443d; font-size:.9rem; line-height:1.45; }
+.analysis strong { display:block; margin-bottom:5px; color:#0a6b3a; font-size:.82rem; text-transform:uppercase; letter-spacing:.04em; }
+.analysis p { margin:0; }
+.analysis .hint { margin-top:6px; color:var(--muted); font-size:.84rem; }
 .table-panel { margin-top:14px; }
 .table-wrap { overflow-x:auto; }
 table { width:100%; border-collapse:collapse; font-size:.92rem; }

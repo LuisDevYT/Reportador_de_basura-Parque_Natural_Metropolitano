@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Dashboard | Reportador de basura</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <link rel="stylesheet" href="/static/dashboard.css" />
+    <link rel="stylesheet" href="/static/dashboard.css?v=analisis-1" />
   </head>
   <body>
     <main class="shell">
@@ -28,9 +28,21 @@
         <article><span>Más frecuente</span><strong id="topMetric">Sin datos</strong></article>
       </section>
       <section class="grid">
-        <article class="panel map-panel"><h2>Mapa de reportes</h2><div id="map"></div></article>
-        <article class="panel"><h2>Tipos de residuos</h2><canvas id="typeChart"></canvas></article>
-        <article class="panel"><h2>Cantidad reportada</h2><canvas id="quantityChart"></canvas></article>
+        <article class="panel map-panel">
+          <h2>Mapa de reportes</h2>
+          <div id="map"></div>
+          <div class="analysis" id="mapAnalysis"></div>
+        </article>
+        <article class="panel">
+          <h2>Tipos de residuos</h2>
+          <canvas id="typeChart"></canvas>
+          <div class="analysis" id="typeAnalysis"></div>
+        </article>
+        <article class="panel">
+          <h2>Cantidad reportada</h2>
+          <canvas id="quantityChart"></canvas>
+          <div class="analysis" id="quantityAnalysis"></div>
+        </article>
       </section>
       <section class="panel table-panel">
         <h2>Reportes recientes</h2>
@@ -41,6 +53,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-    <script src="/static/dashboard.js"></script>
+    <script src="/static/dashboard.js?v=analisis-1"></script>
   </body>
 </html>

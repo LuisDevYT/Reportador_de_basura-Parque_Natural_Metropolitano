@@ -1,5 +1,7 @@
 const colors = { "Plástico": "#2563eb", Vidrio: "#0891b2", Metal: "#64748b", Papel: "#d97706", "Orgánico": "#16a34a" };
+const quantityColors = { Poco: "#6ee7b7", Medio: "#38bdf8", Mucho: "#f97316" };
 const weights = { Poco: 1, Medio: 2, Mucho: 3 };
+const quantityOrder = ["Poco", "Medio", "Mucho"];
 let reports = [];
 let markers = [];
 let heatLayer = null;
@@ -31,6 +33,92 @@ function countBy(items, key) {
     acc[value] = (acc[value] || 0) + 1;
     return acc;
   }, {});
+}
+
+function orderedCounts(counts, order) {
+  const ordered = {};
+  order.forEach((key) => {
+    if (counts[key]) ordered[key] = counts[key];
+  });
+  Object.keys(counts).forEach((key) => {
+    if (!Object.prototype.hasOwnProperty.call(ordered, key)) ordered[key] = counts[key];
+  });
+  return ordered;
+}
+
+function percent(value, total) {
+  if (!total) return "0%";
+  return `${Math.round((value / total) * 100)}%`;
+}
+
+function topEntry(counts) {
+  return Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || ["Sin datos", 0];
+}
+
+function setAnalysis(selector, title, body, hint = "") {
+  document.querySelector(selector).innerHTML = `
+    <strong>${escapeHtml(title)}</strong>
+    <p>${escapeHtml(body)}</p>
+    ${hint ? `<p class="hint">${escapeHtml(hint)}</p>` : ""}
+  `;
+}
+
+function renderAnalyses(items) {
+  if (!items.length) {
+    setAnalysis("#mapAnalysis", "Lectura del mapa", "No hay reportes con los filtros seleccionados.");
+    setAnalysis("#typeAnalysis", "Lectura por tipo", "No hay datos suficientes para comparar tipos de residuos.");
+    setAnalysis("#quantityAnalysis", "Lectura por cantidad", "No hay datos suficientes para estimar acumulación.");
+    return;
+  }
+
+  const byType = countBy(items, "waste_type");
+  const byQuantity = orderedCounts(countBy(items, "quantity"), quantityOrder);
+  const [mainType, mainTypeCount] = topEntry(byType);
+  const [mainQuantity, mainQuantityCount] = topEntry(byQuantity);
+  const inside = items.filter((report) => report.in_park).length;
+  const outside = items.length - inside;
+  const many = byQuantity.Mucho || 0;
+  const medium = byQuantity.Medio || 0;
+  const weightedLoad = items.reduce((total, report) => total + (weights[report.quantity] || 1), 0);
+  const averageLoad = weightedLoad / items.length;
+
+  let mapBody = `${inside} de ${items.length} reportes (${percent(inside, items.length)}) están dentro del parque.`;
+  if (outside > 0) {
+    mapBody += ` También hay ${outside} reporte${outside === 1 ? "" : "s"} fuera del límite, útil para revisar bordes, accesos o datos GPS.`;
+  } else {
+    mapBody += " La concentración observada se mantiene dentro del área del PNM.";
+  }
+  setAnalysis(
+    "#mapAnalysis",
+    "Lectura del mapa",
+    mapBody,
+    "El heatmap pondera reportes 'Mucho' con mayor intensidad para ubicar zonas prioritarias de limpieza."
+  );
+
+  let typeBody = `${mainType} es el residuo más frecuente con ${mainTypeCount} reporte${mainTypeCount === 1 ? "" : "s"} (${percent(mainTypeCount, items.length)} del total filtrado).`;
+  if (mainType === "Plástico") {
+    typeBody += " Esto sugiere reforzar señalización sobre botellas, envoltorios y empaques de un solo uso.";
+  } else if (mainType === "Orgánico") {
+    typeBody += " Conviene distinguir si corresponde a restos naturales del sendero o a residuos de comida dejados por visitantes.";
+  } else {
+    typeBody += " La acción sugerida es priorizar recipientes o campañas específicas para este material.";
+  }
+  setAnalysis("#typeAnalysis", "Lectura por tipo", typeBody);
+
+  let quantityBody = `La categoría dominante es ${mainQuantity}, con ${mainQuantityCount} reporte${mainQuantityCount === 1 ? "" : "s"} (${percent(mainQuantityCount, items.length)}).`;
+  if (many > 0) {
+    quantityBody += ` Hay ${many} punto${many === 1 ? "" : "s"} marcado${many === 1 ? "" : "s"} como 'Mucho', que debería${many === 1 ? "" : "n"} atenderse primero.`;
+  } else if (medium > 0) {
+    quantityBody += " Predominan acumulaciones moderadas; es buen momento para intervenir antes de que se vuelvan críticas.";
+  } else {
+    quantityBody += " La mayoría son acumulaciones pequeñas, útiles para mantenimiento preventivo.";
+  }
+  setAnalysis(
+    "#quantityAnalysis",
+    "Lectura por cantidad",
+    quantityBody,
+    `Carga ponderada estimada: ${weightedLoad} puntos; promedio por reporte: ${averageLoad.toFixed(1)} de 3.`
+  );
 }
 
 function renderMetrics(items) {
@@ -111,9 +199,10 @@ function render() {
   renderMap(items);
   renderTable(items);
   const byType = countBy(items, "waste_type");
-  const byQuantity = countBy(items, "quantity");
+  const byQuantity = orderedCounts(countBy(items, "quantity"), quantityOrder);
   typeChart = renderChart("#typeChart", typeChart, byType, Object.keys(byType).map((key) => colors[key] || "#0f766e"));
-  quantityChart = renderChart("#quantityChart", quantityChart, byQuantity, ["#6ee7b7", "#38bdf8", "#f97316"]);
+  quantityChart = renderChart("#quantityChart", quantityChart, byQuantity, Object.keys(byQuantity).map((key) => quantityColors[key] || "#0f766e"));
+  renderAnalyses(items);
 }
 
 async function init() {
